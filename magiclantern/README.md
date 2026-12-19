@@ -30,6 +30,9 @@ You can now run qemu, the main binary is `arm-softmmu/qemu-system-arm` - but you
 For a flat EOS 5D Mark IV dump containing `ROM1.BIN` and `SFDATA.BIN`,
 `magiclantern/run_5d4_133.sh /path/to/dump/ROM1.BIN` stages the expected `5D4/`
 layout without copying the dumps and runs a 30-second boot smoke test.
+The 5D4 launcher uses an instruction-counted clock so early DIGIC interrupt
+delivery is reproducible during DryOS startup. Direct 5D4 invocations should
+use `-icount shift=3,align=off,sleep=off` for the same timing.
 Disk writes go to disposable snapshots; the supplied card images are not
 updated by this launcher. Set `QEMU_EOS_BINARY` to use an external build.
 Pass `--gui` as the last argument to request a GTK window that stays open until

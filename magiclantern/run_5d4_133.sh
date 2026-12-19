@@ -34,8 +34,10 @@ else
     runner=(timeout 30s)
 fi
 
+# Drive DIGIC interrupts from guest execution during the 1.3.3 boot.
 TMPDIR=/tmp QEMU_EOS_WORKDIR="$stage" "${runner[@]}" "${QEMU_EOS_BINARY:-$repo/build/arm-softmmu/qemu-system-arm}" \
     -M 5D4,firmware=boot=0 -display "$display" \
+    -icount shift=3,align=off,sleep=off \
     -snapshot \
     -drive "if=sd,file=$repo/magiclantern/disk_images/sd.qcow2" \
     -drive "if=ide,file=$repo/magiclantern/disk_images/cf.qcow2" \
