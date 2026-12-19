@@ -2623,7 +2623,10 @@ unsigned int eos_handle_digicX(unsigned int parm, unsigned int address, unsigned
                                 eos_mem_write(tx_buf[pair][1] - 4, &zero, 1);
                             }
                         }
-                        if (ch != 2 && rx_count[pair] <= 62)
+                        /* NwCom sends a PComNet startup request to Omar. TX completes,
+                         * but echoing this request as a reply raises a bogus IRQ 0x7c. */
+                        bool nwcom_init = ch == 6 && tx_buf[pair][0] == 0x00010000;
+                        if (ch != 2 && !nwcom_init && rx_count[pair] <= 62)
                         {
                             rx_fifo[pair][rx_tail[pair]] = (ch == 4) ? (tx_buf[pair][0] & ~0xFFu) : tx_buf[pair][0];
                             rx_tail[pair] = (rx_tail[pair] + 1) & 63;
