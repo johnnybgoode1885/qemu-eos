@@ -21,6 +21,10 @@ static struct mpu_init_spell mpu_init_spells_5D4[] = {
     /* Capture #53 ACKs group 0e although the matching MPU packet was missed. */
     { { 0x08, 0x06, 0x00, 0x00, 0x01, 0xaa, 0x00, 0x00 }, .description = "Property group completion", .out_spells = {
         { 0x06, 0x05, 0x02, 0x0e, 0x00, 0x00 },
+        /* FEB756F0 maps 01 6e to PROP_ISO_RANGE. FE4B78A0 reads these
+         * 12 bytes at 0x42e14 in the 1.3.3 RAM capture. Send after group
+         * completion so LvGainController receives the movie ISO limits. */
+        { 0x12, 0x10, 0x01, 0x6e, 0x8b, 0x48, 0x00, 0x00, 0x88, 0x48, 0x80, 0x48, 0x80, 0x48, 0x88, 0x48, 0x00, 0x00 },
         /* The physical trace sends this later (#76). Deliver the boot state here
          * until the intervening MPU conversation is fully modeled. */
         { 0x06, 0x05, 0x03, 0x04, 0x00, 0x00 }, /* capture #76: PROP_POWER_KIND */
