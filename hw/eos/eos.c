@@ -7253,9 +7253,13 @@ unsigned int eos_handle_digic6(unsigned int parm, unsigned int address, unsigned
                                     y0 = MAX(y0, MIN(p[8], p[16]));
                                     x1 = MAX(x0, x1);
                                     y1 = MAX(y0, y1);
+                                    /* Approximation: entry 4 is the grey menu row, but the
+                                     * palette read from the list gives a wrong colour. */
+                                    uint32_t fill = (p[6] & 255) == 4 ? 0xFF343434
+                                                                      : palette[p[6] & 255];
                                     uint32_t row[960];
                                     for (unsigned int x = x0; x < x1; x++)
-                                        row[x - x0] = palette[p[6] & 255];
+                                        row[x - x0] = fill;
                                     for (unsigned int y = y0; y < y1; y++)
                                         eos_mem_write(p[12] + (y * p[15] + x0) * 4,
                                                       row, (x1 - x0) * 4);
