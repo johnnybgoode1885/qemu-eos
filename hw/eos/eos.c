@@ -33,6 +33,8 @@
 #include <cairo.h>
 #include "hw/eos/canon_vector.h"
 
+#include "nfc_5d4.h"
+
 #define IGNORE_CONNECT_POLL
 
 #define DIGIC_TIMER_STEP 0x100
@@ -41,6 +43,7 @@
 
 static void eos_init_common(void);
 static void *eos_init_cpu(void);
+static EOS5D4NFC nfc_5d4;
 static bool eos_5d4_scanout_active;
 static uint32_t eos_5d4_scanout[960 * 540];
 static bool eos_5d4_scanout_valid;
@@ -500,6 +503,10 @@ static void eos_realize(DeviceState *dev, Error **errp)
     *(s->model) = get_model_from_name(mc->name);
     assert(s->model->digic_version != 0); // name not found
 
+    if (!strcmp(s->model->name, MODEL_NAME_5D4))
+    {
+        nfc_5d4_init(&nfc_5d4);
+    }
     eos_init_common();
 
     if (err != NULL) {
@@ -7404,6 +7411,11 @@ unsigned int eos_handle_digic6(unsigned int parm, unsigned int address, unsigned
                         {
                             i2c_status[ch] = 0x03020000;
                             eos_trigger_int(stop_irq, 1);
+                            if (!ch && nfc_5d4_complete(&nfc_5d4))
+                            {
+                                /* Deliver NIRQ after the bus STOP interrupt. */
+                                eos_trigger_int(0x4a, 5);
+                            }
                         }
                         else if (value == 0x20001880)
                         {
@@ -7428,13 +7440,25 @@ unsigned int eos_handle_digic6(unsigned int parm, unsigned int address, unsigned
                 else if (reg == 0x04)
                 {
                     msg = "5D4 I2C data";
-                    if ((type & MODE_WRITE) && value == 0x10)
+                    if (type & MODE_WRITE)
                     {
-                        i2c_rx_cnt[ch]++;
+                        if (!ch && nfc_5d4.used < sizeof(nfc_5d4.request))
+                        {
+                            nfc_5d4.request[nfc_5d4.used++] = value;
+                        }
+                        else if (!ch)
+                        {
+                            nfc_5d4.used = sizeof(nfc_5d4.request) + 1;
+                        }
+                        if (value == 0x10 && (ch || nfc_5d4.request[0] == 0xa9))
+                        {
+                            i2c_rx_cnt[ch]++;
+                        }
                     }
-                    else
+                    else if (!ch && nfc_5d4.request[0] == 0xa9 &&
+                             nfc_5d4.next < nfc_5d4.length)
                     {
-                        ret = 0;
+                        ret = nfc_5d4.response[nfc_5d4.next++];
                     }
                 }
                 else if (reg == 0x0C && (type & MODE_WRITE))
@@ -7442,6 +7466,10 @@ unsigned int eos_handle_digic6(unsigned int parm, unsigned int address, unsigned
                     if (value & 0x80000000)
                     {
                         i2c_rx_cnt[ch] = 0;
+                        if (!ch)
+                        {
+                            nfc_5d4.used = 0;
+                        }
                     }
                 }
                 else if (reg == 0x10 && !(type & MODE_WRITE))
