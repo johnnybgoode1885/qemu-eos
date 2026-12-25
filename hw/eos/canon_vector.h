@@ -6,7 +6,9 @@ static void eos_draw_canon_vector(uint32_t object, uint32_t destination)
     eos_mem_read(object, descriptor, sizeof(descriptor));
     uint32_t resource = ldl_le_p(descriptor + 0x10);
     uint32_t header[3];
-    if (resource < 0xFC000000) return;
+    /* Canon's resources are in ROM. Magic Lantern builds its own in RAM. */
+    if (resource < 0xFC000000 &&
+        (resource < 0x10000 || resource > 0x3FFFFF40)) return;
     eos_mem_read(resource, header, sizeof(header));
     unsigned int length = le32_to_cpu(header[1]);
     if ((le32_to_cpu(header[0]) & 65535) != 0x9999 || length < 0x48 ||
