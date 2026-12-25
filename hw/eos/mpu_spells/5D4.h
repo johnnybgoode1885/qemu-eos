@@ -67,6 +67,7 @@ static struct mpu_init_spell mpu_init_spells_5D4[] = {
         { 0 } } },
 
     #include "NotifyGUIEvent.h"
+    #include "VideoMode32.h"
     #include "UILock.h"
     #include "CardFormat.h"
     #include "GPS.h"
